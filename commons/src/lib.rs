@@ -35,6 +35,8 @@
 //! | [`role`] | deciding whether a data folder is a node or a commons | reads/writes `instance.json` in one wrapper |
 //! | [`config`] | reading settings from the environment | reads env in one wrapper |
 //! | [`room`] | open to the room: what a visitor on the room's network may reach (the door) | none (the middleware only answers) |
+//! | [`room_code`] | room codes of two words (`MOON-SALT`), read and shown | none |
+//! | [`room_find`] | finding a room by its name on the Wi-Fi: the question, the answer and who may ask | UDP in two named functions |
 //! | [`reply`] | reading what a commons said back, so only a plain-text reason is ever shown | none |
 //! | [`outbound`] | which addresses this server may contact for a member | DNS lookup in one wrapper |
 //! | [`store`] | reading and writing the data folder | filesystem |
@@ -83,6 +85,8 @@ pub mod reply;
 pub mod research;
 pub mod role;
 pub mod room;
+pub mod room_code;
+pub mod room_find;
 pub mod sessions;
 pub mod store;
 pub mod story;

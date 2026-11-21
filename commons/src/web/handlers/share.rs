@@ -13,7 +13,7 @@ use crate::model::{HandleRec, Reach, Version};
 use crate::reply::{self, CommonsReply};
 use crate::web::layout::{error_page, render, server_error, Page};
 use crate::web::pages;
-use crate::{handle, now, outbound};
+use crate::{handle, now, outbound, room_find};
 
 /// `POST /share` — send the current version to a commons.
 pub async fn share(State(st): State<Shared>, headers: HeaderMap, body: String) -> Response {
@@ -22,9 +22,21 @@ pub async fn share(State(st): State<Shared>, headers: HeaderMap, body: String) -
     if !authorised_as(&st, &headers, &f, &h) {
         return error_page(&st.site, "Please sign in as this handle to share.");
     }
-    // A room's join link (`…/join/KTRMWX`) carries the room code: one paste
-    // fills in both (decision record 0027). A code typed in the box wins.
-    let (commons, code_from_link) = crate::vouching::split_join_link(&f.one("commons_url"));
+    // Two ways to name where to share:
+    // - "Join a room": a room's name, found on the Wi-Fi (decision record
+    //   0031), with its code typed beside it;
+    // - an address, or a room's join link (`…/join/MOON-SALT`), which
+    //   carries the room code: one paste fills in both (decision record
+    //   0027). A code typed in the box wins.
+    let room_name = f.one("room_name");
+    let (commons, code_from_link) = if room_name.trim().is_empty() {
+        crate::vouching::split_join_link(&f.one("commons_url"))
+    } else {
+        match find_room(&st, &room_name, &f.one("invite")).await {
+            Ok(address) => (address, None),
+            Err(why) => return error_page(&st.site, &why),
+        }
+    };
     if !(commons.starts_with("http://") || commons.starts_with("https://")) {
         return error_page(&st.site, "Enter the full address of a commons, e.g. https://example.proxy.runpod.net");
     }
@@ -149,6 +161,35 @@ pub(crate) async fn post_to_commons_at(
         .send()
         .await
         .map_err(|e| format!("Could not reach that commons: {e}"))
+}
+
+/// The address of the room called `name` on this Wi-Fi, for "Join a room"
+/// (decision record 0031), after checking `code` looks like a room code.
+/// **Sends UDP questions** (see [`room_find::find`]); writes nothing. An
+/// error is the sentence to show the member.
+async fn find_room(st: &AppState, name: &str, code: &str) -> Result<String, String> {
+    // Check the code first: no point searching the Wi-Fi for a room the
+    // member can't join yet.
+    if code.trim().is_empty() {
+        return Err("Type the room code from the host's screen too: two words, like MOON-SALT.".into());
+    }
+    if !crate::vouching::looks_like_room_code(code) {
+        return Err(format!(
+            "\u{201c}{}\u{201d} doesn't look like a room code. It's two words on the host's screen, like MOON-SALT.",
+            code.trim()
+        ));
+    }
+    let name = name.trim();
+    match room_find::find(name, st.config.room_find_port).await? {
+        room_find::Found::Room(address) => Ok(address),
+        room_find::Found::Nothing => Err(format!(
+            "No room called \u{201c}{name}\u{201d} answered on this Wi-Fi. Check the name on the host's screen, \
+             and that you're on the same Wi-Fi as the host. Or ask for the room's link and paste it instead."
+        )),
+        room_find::Found::Several => Err(format!(
+            "More than one computer on this Wi-Fi says it's \u{201c}{name}\u{201d}. Ask the host for the room's link and paste it instead."
+        )),
+    }
 }
 
 /// Share a version to a commons in the newest format it accepts, and say

@@ -76,6 +76,10 @@ pub struct Config {
     /// `HIC_BASE_URL`, so nothing it shares names an address that stops
     /// working when the room closes.
     pub room_address: Option<String>,
+    /// `HIC_ROOM_FIND_PORT`: the UDP port rooms are found by name on
+    /// (decision record 0031). Default [`crate::room_find::DEFAULT_PORT`];
+    /// tests pick their own so they can run side by side.
+    pub room_find_port: u16,
     /// `HIC_ROOM_CODE`: on a commons open to the room, the code people type
     /// (or carry in the join link) to join (decision record 0027, D4), tidied
     /// to six capitals. The desktop app makes a new one each time the room
@@ -206,6 +210,9 @@ impl Config {
             room_address: get("HIC_ROOM_ADDRESS")
                 .map(|u| u.trim().trim_end_matches('/').to_string())
                 .filter(|u| u.starts_with("http://") || u.starts_with("https://")),
+            room_find_port: get("HIC_ROOM_FIND_PORT")
+                .and_then(|p| p.trim().parse().ok())
+                .unwrap_or(crate::room_find::DEFAULT_PORT),
             open_commons: get("HIC_OPEN_COMMONS").is_some_and(|v| v.trim() == "1"),
             vouch_limit: get("HIC_VOUCH_LIMIT")
                 .and_then(|v| v.trim().parse().ok())

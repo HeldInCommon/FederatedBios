@@ -7,6 +7,8 @@
 
 use maud::{html, Markup, PreEscaped};
 
+use crate::room_code;
+
 /// Everything the owner's room page shows.
 pub struct RoomView<'a> {
     /// This server's name ("Ana's laptop", "Thursday session").
@@ -22,13 +24,6 @@ pub struct RoomView<'a> {
     pub room_code: Option<&'a str>,
     /// A hint about this computer's firewall, when the app could read one.
     pub firewall_hint: Option<&'a str>,
-}
-
-/// Group a room code in threes so it's easy to read out: `KTRMWX` → `KTR MWX`.
-/// Pure.
-fn spaced(code: &str) -> String {
-    let letters: Vec<char> = code.chars().collect();
-    letters.chunks(3).map(|chunk| chunk.iter().collect::<String>()).collect::<Vec<_>>().join(" ")
 }
 
 /// `GET /room`, for the owner only: the QR code and address to show the room
@@ -56,14 +51,16 @@ pub fn room(view: &RoomView) -> Markup {
                     p class="field-label" id="room-address-label" { "People in this room can open" }
                     p class="room-address" { code { (address) } }
                     @if let Some(code) = view.room_code {
-                        p class="hint" { "Paste the link above into Share to a commons on your node, and you're in. Or type the address without the end, and the room code below." }
-                        p class="field-label" { "Room code, to join this commons" }
-                        // Shown in two groups of three for reading aloud;
-                        // screen readers get the letters one by one instead.
-                        p class="room-code" {
-                            span aria-hidden="true" { (spaced(code)) }
-                            span class="visually-hidden" { (code.chars().map(String::from).collect::<Vec<_>>().join(" ")) }
+                        // Decision record 0031: the name and two words are
+                        // all anyone needs to type; the app finds the address.
+                        p class="hint" {
+                            "On your node, under " strong { "Share to a commons" } ", choose " strong { "Join a room" }
+                            " and type the room's name and code. Or paste the link above."
                         }
+                        p class="field-label" { "Room name" }
+                        p class="room-code" { (view.name) }
+                        p class="field-label" { "Room code" }
+                        p class="room-code" { (room_code::display(code)) }
                         p class="hint" { "A new code each time the room opens. Closing the room retires it." }
                     }
                     @if view.is_commons {
@@ -187,10 +184,12 @@ mod tests {
     }
 
     #[test]
-    fn a_local_commons_shows_its_room_code_spaced_for_reading_aloud() {
-        let page = room(&RoomView { is_commons: true, room_code: Some("KTRMWX"), ..open_node() }).into_string();
-        assert!(page.contains("KTR MWX"));
-        assert!(page.contains("K T R M W X"), "screen readers get the letters one by one");
+    fn a_local_commons_shows_its_name_and_two_word_code_to_type() {
+        let page = room(&RoomView { is_commons: true, room_code: Some("MOONSALT"), ..open_node() }).into_string();
+        assert!(page.contains("MOON-SALT"));
+        assert!(page.contains("Room name") && page.contains("Ana's laptop") && page.contains("Join a room"));
+        let older = room(&RoomView { is_commons: true, room_code: Some("KTRMWX"), ..open_node() }).into_string();
+        assert!(older.contains("KTR MWX"), "an older code still reads in threes");
     }
 
     #[test]

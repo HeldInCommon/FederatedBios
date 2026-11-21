@@ -21,6 +21,7 @@ mod publishing;
 mod ramp;
 mod research;
 mod room;
+mod room_by_name;
 mod sharing;
 mod steward;
 mod stories;

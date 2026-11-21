@@ -43,7 +43,10 @@ fn has_room_pages(st: &AppState) -> bool {
 fn room_address(st: &AppState) -> Option<String> {
     let base = st.config.room_address.as_deref().filter(|_| st.config.room)?;
     let path = if st.site.is_commons() {
-        st.config.room_code.as_deref().map_or("/".to_string(), |code| format!("/join/{code}"))
+        st.config
+            .room_code
+            .as_deref()
+            .map_or("/".to_string(), |code| format!("/join/{}", crate::room_code::for_link(code)))
     } else {
         let records = st.store.handles();
         let handles: Vec<String> = records.iter().map(|rec| rec.handle.clone()).collect();
@@ -92,7 +95,8 @@ pub async fn join_room(State(st): State<Shared>, Path(code): Path<String>) -> Re
         return not_found(&st.site, None);
     }
     let base = st.config.room_address.clone().unwrap_or_else(|| st.site.base_url.clone());
-    let link = qr::address(&base, &format!("/join/{}", crate::vouching::tidy_room_code(&code)));
+    let link =
+        qr::address(&base, &format!("/join/{}", crate::room_code::for_link(&crate::vouching::tidy_room_code(&code))));
     render(&st.site, Page::new("Join this commons", None, pages::join_room(&st.site.instance, &link)))
 }
 

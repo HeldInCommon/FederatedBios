@@ -53,8 +53,11 @@ room closes.
    yet). Put it on the big screen. If you close that page, choose **Show the QR
    code for …** under **This computer** to get it back. It may also show a hint
    about your firewall.
-5. On your local commons, `/room` also shows a **6-letter room code**. People
-   type it to join your commons. A new code is made each time you open the
+5. On your local commons, `/room` also shows the **room name** (your local
+   commons' name) and a **room code** of two words, such as `MOON-SALT`.
+   People type both to join your commons; their app finds yours on the Wi-Fi
+   (decision record 0031). Pick a name that's easy to type and unlike anyone
+   else's in the room. A new code is made each time you open the
    room, and closing the room retires it. People who joined stay in.
    Anyone who has the code can join, as many times as they like, without
    anyone vouching for them: keep it on the screen in the room, not in a group
@@ -68,12 +71,17 @@ room closes.
    to the room…**, then confirm.
 3. Your `/room` page shows your QR code and address. Turn your screen so others
    can scan it, and scan theirs.
-4. To join the host's local commons, paste its join link from the host's
-   screen (it ends in `/join/` and the room code) into **Share to a commons**
-   on your node, or scan the QR code, and press **Share**: you're listed
-   straight away. Or type the address and put the room code in the **Invite
-   or room code** box. Spaces don't matter. Five wrong tries and that laptop has to
-   wait a while before trying again.
+4. To join the host's local commons: on your node, open **Sharing**, then
+   **Join a room**. Type the room name and room code from the host's screen
+   and press **Join the room**: you're listed straight away. Capitals, spaces
+   and dashes don't matter. Or paste the join link from the host's screen (it
+   ends in `/join/` and the code) into **Share to a commons**, or scan the QR
+   code. Five wrong codes and that laptop has to wait a while before trying
+   again.
+5. If **Join a room** says no room answered, check you're on the same Wi-Fi
+   as the host and the name is right. Some Wi-Fi (often in hotels and big
+   institutions) stops laptops finding each other this way; the join link
+   still works there whenever the host's address can be reached.
 
 ## When someone can't connect
 

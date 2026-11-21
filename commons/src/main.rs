@@ -96,6 +96,11 @@ async fn run(config: Config) -> Result<(), String> {
         // opens these itself; it still accepts nothing (decision record 0004).
         tokio::spawn(hic_commons::relay_node::run(state.clone()));
     }
+    if role == role::Role::Commons && state.config.room {
+        // While open to the room with a room code: answer "who is hosting
+        // <name>?" from nodes on the Wi-Fi (decision record 0031).
+        tokio::spawn(hic_commons::room_find::answer_finders(state.clone()));
+    }
     // Usually one address. A server open to the room on the room's address
     // also listens on 127.0.0.1 for its owner (`Config::listen_addrs`):
     // every listener but the first runs on its own task, and the process

@@ -239,6 +239,28 @@ fn sharing_tab(handle: &str, o: &OwnerPanel) -> Markup {
                         }
                     }
                 }
+                // In a room (decision record 0031): the room's name and code
+                // from the host's screen are all it takes; the node finds the
+                // address on the Wi-Fi.
+                details class="add-commons" {
+                    summary { "Join a room" }
+                    form method="post" action="/share" class="share-form" {
+                        input type="hidden" name="handle" value=(handle);
+                        input type="hidden" name="csrf" value=(o.csrf);
+                        div class="field" {
+                            label class="field-label" for="room_name" { "Room name" }
+                            input id="room_name" name="room_name" type="text" required autocomplete="off" placeholder="spark";
+                        }
+                        div class="field" {
+                            label class="field-label" for="room_code" { "Room code" }
+                            input id="room_code" name="invite" type="text" required autocomplete="off" autocapitalize="characters" placeholder="MOON-SALT";
+                        }
+                        div class="share-row" {
+                            button class="secondary" type="submit" { "Join the room" }
+                        }
+                        p class="hint" { "Both are on the host's screen. You need to be on the same Wi-Fi as the host." }
+                    }
+                }
                 details class="add-commons" open[o.known.is_empty()] {
                     summary { (if o.known.is_empty() { "Add a commons" } else { "Share with an invite code, or to another commons" }) }
                     form method="post" action="/share" class="share-form" {

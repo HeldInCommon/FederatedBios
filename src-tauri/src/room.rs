@@ -21,37 +21,52 @@ use crate::settings::Kind;
 /// opens; kept in memory only.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RoomExtras {
-    /// On a local commons: six letters from `ROOM_CODE_LETTERS`.
+    /// On a commons: two words, such as `MOON-SALT` ([`new_room_code`]).
     pub code: Option<String>,
     /// What to do about the firewall, if there's anything (`crate::firewall`).
     pub firewall_hint: Option<String>,
 }
 
-/// The letters a room code is made of: capitals without I, L and O, which
-/// are easy to misread off a projector. The server accepts the same set
-/// (`ROOM_CODE_LETTERS` in `commons/src/vouching.rs`).
-pub const ROOM_CODE_LETTERS: &[u8] = b"ABCDEFGHJKMNPQRSTUVWXYZ";
+/// The words a room code is made of (decision record 0031), one per line,
+/// shared with the server (`commons/src/room_code.rs`), which reads codes
+/// back. `include_str!` copies the file in when the app is *compiled*.
+const ROOM_WORDS: &str = include_str!("../../commons/room-words.txt");
 
-/// A fresh room code: six letters from [`ROOM_CODE_LETTERS`], from the
-/// operating system's random source (as the launch token is). Each letter
-/// comes from one random byte; bytes that would make some letters likelier
-/// than others are thrown away and drawn again. Fails only if the system
-/// can't give random bytes.
-pub fn new_room_code() -> Result<String, rand::Error> {
+/// Every word in [`ROOM_WORDS`], skipping comments and blank lines.
+fn room_words() -> Vec<&'static str> {
+    ROOM_WORDS.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with('#')).collect()
+}
+
+/// A random number below `n`, fairly, from the operating system's random
+/// source. Numbers that would make some answers likelier than others are
+/// thrown away and drawn again. Fails only if the system can't give random
+/// bytes.
+fn fair_below(n: u32) -> Result<u32, rand::Error> {
     use rand::RngCore;
-    let n = ROOM_CODE_LETTERS.len();
-    // The largest multiple of `n` that fits in a byte: bytes below it map
-    // evenly onto the letters.
-    let fair = (256 / n * n) as u8;
-    let mut code = String::new();
-    let mut byte = [0u8; 1];
-    while code.len() < 6 {
-        rand::rngs::OsRng.try_fill_bytes(&mut byte)?;
-        if byte[0] < fair {
-            code.push(ROOM_CODE_LETTERS[byte[0] as usize % n] as char);
+    // The largest multiple of `n` that fits in a `u32`: values below it map
+    // evenly onto `0..n`.
+    let fair = u32::MAX / n * n;
+    let mut bytes = [0u8; 4];
+    loop {
+        rand::rngs::OsRng.try_fill_bytes(&mut bytes)?;
+        let value = u32::from_le_bytes(bytes);
+        if value < fair {
+            return Ok(value % n);
         }
     }
-    Ok(code)
+}
+
+/// A fresh room code: two words from [`ROOM_WORDS`], in capitals with a
+/// dash (`MOON-SALT`), easy to say aloud and type (decision record 0031).
+/// The two may be the same word. With about 1,100 words that's over a
+/// million codes. Fails only if the system can't give random bytes.
+pub fn new_room_code() -> Result<String, rand::Error> {
+    let words = room_words();
+    // The list is a few thousand lines at most, so its length fits a u32.
+    let n = words.len() as u32;
+    let first = words[fair_below(n)? as usize];
+    let second = words[fair_below(n)? as usize];
+    Ok(format!("{first}-{second}").to_uppercase())
 }
 
 /// The settings a server open to the room gets from its `extras`: the room
@@ -365,23 +380,37 @@ mod tests {
     }
 
     #[test]
-    fn a_room_code_is_six_fair_letters_without_look_alikes() {
+    fn a_room_code_is_two_words_from_the_list() {
+        let words = room_words();
+        assert!(words.len() >= 1000);
+        let mut seen = std::collections::HashSet::new();
         for _ in 0..200 {
             let code = new_room_code().unwrap();
-            assert_eq!(code.len(), 6);
-            assert!(code.bytes().all(|b| ROOM_CODE_LETTERS.contains(&b)), "{code}");
+            let (first, second) = code.split_once('-').expect("two words and a dash");
+            assert!(words.contains(&first.to_lowercase().as_str()), "{code}");
+            assert!(words.contains(&second.to_lowercase().as_str()), "{code}");
+            assert_eq!(code, code.to_uppercase());
+            seen.insert(code);
         }
-        assert!(!ROOM_CODE_LETTERS.iter().any(|b| b"ILO".contains(b)));
+        assert!(seen.len() > 190, "codes vary");
+    }
+
+    #[test]
+    fn a_fair_number_stays_below_its_limit() {
+        for _ in 0..500 {
+            assert!(fair_below(7).unwrap() < 7);
+        }
+        assert_eq!(fair_below(1).unwrap(), 0);
     }
 
     #[test]
     fn a_commons_is_given_a_room_code_and_a_node_is_not() {
-        let extras = RoomExtras { code: Some("KTRMWX".into()), firewall_hint: Some("Allow it".into()) };
+        let extras = RoomExtras { code: Some("MOON-SALT".into()), firewall_hint: Some("Allow it".into()) };
         let local: Vec<_> = room_env(Kind::Practice, &extras);
-        assert!(local.contains(&("HIC_ROOM_CODE", "KTRMWX".to_string())));
+        assert!(local.contains(&("HIC_ROOM_CODE", "MOON-SALT".to_string())));
         assert!(local.contains(&("HIC_FIREWALL_HINT", "Allow it".to_string())));
         assert!(
-            room_env(Kind::Commons, &extras).contains(&("HIC_ROOM_CODE", "KTRMWX".to_string())),
+            room_env(Kind::Commons, &extras).contains(&("HIC_ROOM_CODE", "MOON-SALT".to_string())),
             "a full commons too"
         );
         let node = room_env(Kind::Node, &extras);

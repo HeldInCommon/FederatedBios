@@ -42,6 +42,8 @@ Writes happen in clearly named places that say what they change.
 | `member.rs` | Pure changes to a member's record (moving to new keys). | yes |
 | `publishing.rs` | Sign a profile version (used by publish and by key rotation). | yes, except members-only encryption |
 | `room.rs` | Open to the room (ADR 0027): who on the room's network may reach which page (the door). | yes, except the middleware |
+| `room_code.rs` | Room codes of two words (decision record 0031): read them back from `room-words.txt`, show them (`MOON-SALT`). | yes |
+| `room_find.rs` | Finding a room by its name on the Wi-Fi (decision record 0031): the UDP question and answer, who may ask, which answers count; `answer_finders` (a commons) and `find` (a node). | rules yes; UDP |
 | `outbound.rs` | Which addresses this server may contact for a member (ADR 0012). | yes, except the DNS lookup |
 | `keys.rs` | Generate keys, sign/verify a `cid`, encrypt to members. | yes, except key generation |
 | `passphrase.rs` | Argon2id hashing and checking; upgrades old SHA-256 hashes. | yes, except salt generation |

@@ -71,6 +71,10 @@ it can't be used to guess; the share checks it, with the limits above.
 Closing, quitting, a crash or a new address retires the code, as for a local
 commons.
 
+**Update (21 November 2026):** room codes are now two words (`MOON-SALT`),
+and a node can find the room by its name on the Wi-Fi: see
+[0031](0031-join-a-room-by-name.md).
+
 **D5. Firewalls: one port, private networks only.** The guide never tells
 people to switch a firewall off; one left off stays off at the next café.
 The app never changes the firewall. When a server opens, the app reads what

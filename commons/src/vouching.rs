@@ -279,25 +279,30 @@ pub fn new_founding_code() -> String {
     format!("{FOUNDING_PREFIX}{}", crate::sessions::random_hex(12))
 }
 
-/// The letters a room code is made of: capitals without the look-alikes
-/// I, L and O (so nobody mistakes them for 1 or 0 when reading it off a
-/// projector). The desktop app makes the code; this is what it may contain.
+/// The letters an older room code (decision record 0027) is made of:
+/// capitals without the look-alikes I, L and O. Room codes are now two words
+/// (decision record 0031, [`crate::room_code`]); six-letter codes are still
+/// understood so a join link from an older app keeps working.
 pub const ROOM_CODE_LETTERS: &str = "ABCDEFGHJKMNPQRSTUVWXYZ";
 
-/// How many letters a room code has.
+/// How many letters an older room code has.
 pub const ROOM_CODE_LENGTH: usize = 6;
 
 /// A room code as someone typed it, made comparable: spaces and dashes
-/// removed (the room page shows it as `KTR MWX`), capital letters. Pure.
+/// removed (the room page shows `MOON-SALT`, or `KTR MWX` for an older
+/// code), capital letters. Pure.
 pub fn tidy_room_code(typed: &str) -> String {
     typed.chars().filter(|c| !c.is_whitespace() && *c != '-').collect::<String>().to_uppercase()
 }
 
-/// Does what was typed look like a room code at all (six letters from
-/// [`ROOM_CODE_LETTERS`] once tidied), rather than an invite code? Pure.
+/// Does what was typed look like a room code at all, rather than an invite
+/// code? Once tidied: two words from the room word list
+/// ([`crate::room_code::two_words`]), or an older code of six letters from
+/// [`ROOM_CODE_LETTERS`]. Pure.
 pub fn looks_like_room_code(typed: &str) -> bool {
     let code = tidy_room_code(typed);
-    code.chars().count() == ROOM_CODE_LENGTH && code.chars().all(|c| ROOM_CODE_LETTERS.contains(c))
+    let older = code.chars().count() == ROOM_CODE_LENGTH && code.chars().all(|c| ROOM_CODE_LETTERS.contains(c));
+    older || crate::room_code::two_words(&code).is_some()
 }
 
 /// A room's join link split into the commons' address and its room code:
@@ -361,6 +366,20 @@ mod tests {
         assert!(!looks_like_room_code("KILMWX"), "no I or L");
         assert!(!looks_like_room_code("hic-invite-abc"));
         assert!(!looks_like_room_code("KTRMWXY"));
+    }
+
+    #[test]
+    fn a_room_code_of_two_words_is_understood_however_it_was_typed() {
+        for typed in ["MOON-SALT", "moon salt", " Moon-Salt ", "moonsalt"] {
+            assert!(looks_like_room_code(typed), "{typed:?}");
+            assert!(room_code_matches(typed, Some("MOON-SALT")), "{typed:?}");
+        }
+        assert!(!room_code_matches("MOON-PEAR", Some("MOON-SALT")));
+        assert!(!looks_like_room_code("moon"), "one word isn't a code");
+        assert_eq!(
+            split_join_link("http://192.168.1.23:8180/join/MOON-SALT"),
+            ("http://192.168.1.23:8180".to_string(), Some("MOONSALT".to_string()))
+        );
     }
 
     /// The commons' view for a test: its members, used invite codes and intros,
