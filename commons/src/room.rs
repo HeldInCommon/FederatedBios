@@ -94,13 +94,14 @@ pub fn visitor(peer: Option<IpAddr>, forwarded: bool) -> Visitor {
 /// Pages and files on a **node** that a room visitor may fetch with `GET`,
 /// matched exactly. Profiles, stories and quilts are matched by shape in
 /// [`node_lets_in`].
-const NODE_OPEN_PATHS: [&str; 13] = [
+const NODE_OPEN_PATHS: [&str; 14] = [
     "/",
     "/about",
     "/run-a-commons",
     "/stories",
     "/style.css",
     "/logo.png",
+    "/logo.svg",
     "/avatar.js",
     "/password.js",
     "/robots.txt",
