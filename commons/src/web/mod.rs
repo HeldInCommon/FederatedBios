@@ -53,6 +53,8 @@ pub fn quilt_svg(file: &str) -> Option<&'static str> {
 
 /// The Held in Common logo (the same file heldincommon.org uses).
 pub const LOGO_PNG: &[u8] = include_bytes!("../../static/logo.png");
+/// The Held in Common logo as a vector, shown in the side rail.
+pub const LOGO_SVG: &[u8] = include_bytes!("../../static/logo.svg");
 
 /// `/robots.txt`: asks search engines to skip the sign-in and sign-up pages.
 /// Profiles with the `commons` reach are marked `noindex` on the page itself.

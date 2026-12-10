@@ -254,7 +254,7 @@ fn rail(site: &Site) -> Markup {
     html! {
         aside class="rail" {
             a class="wordmark" href="/" {
-                img class="wordmark-logo" src="/logo.png" alt="Held in Common" width="173" height="46";
+                img class="wordmark-logo" src="/logo.svg" alt="Held in Common" width="220" height="46";
                 span class="tagline" { "Federated data commons for creative communities" }
             }
             section class="servers" aria-labelledby="hic-servers-label" {
@@ -837,7 +837,7 @@ mod tests {
     fn every_page_has_the_logo_and_the_project_link() {
         for role in [Role::Node, Role::Commons] {
             let m = frame(&site(role), &Page::new("t", None, html! {})).into_string();
-            assert!(m.contains("src=\"/logo.png\""));
+            assert!(m.contains("src=\"/logo.svg\""));
             assert!(m.contains(PROJECT_URL));
         }
     }

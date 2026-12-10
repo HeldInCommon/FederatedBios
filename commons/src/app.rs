@@ -254,6 +254,7 @@ pub fn router(state: Shared) -> Router {
         .route("/rights.js", get(|| async { static_file("application/javascript", web::RIGHTS_JS) }))
         .route("/password.js", get(|| async { static_file("application/javascript", web::PASSWORD_JS) }))
         .route("/logo.png", get(|| async { ([(header::CONTENT_TYPE, "image/png")], web::LOGO_PNG).into_response() }))
+        .route("/logo.svg", get(|| async { ([(header::CONTENT_TYPE, "image/svg+xml")], web::LOGO_SVG).into_response() }))
         .route("/robots.txt", get(|| async { static_file("text/plain", ROBOTS_TXT) }))
         .route("/quilt/{file}", get(quilt))
         .route("/health", get(api::health))
